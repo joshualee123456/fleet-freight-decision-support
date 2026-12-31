@@ -1,102 +1,90 @@
-<img src="images/cover.png" alt="Journey Bunny. Which ship should carry which cargo, why, and what would change the answer." width="100%">
+# Fleet & Freight Decision Support Tool
 
-# Journey Bunny
+**Supply Chain Industrial Project (Cargill Ocean Transportation)**
 
-A planning tool for ship traders. It works out which ship should carry which cargo, explains why, and says what would change the answer.
+JourneyBunny is a web app designed to help freight traders maximise fleet returns, evaluate freight and hire rates, justify vessel choices and determine when changing market conditions warrant re-planning.
 
 | | |
 |:--|:--|
-| **When** | September to December 2026 (Term 7) |
-| **Where** | Supply Chain Digitalisation and Design (40.318), SUTD |
-| **Client** | Cargill Ocean Transportation |
-| **Team** | Six: Joshua, Vivian, Nicole, Lincoln, Chris and Ray |
-| **My part** | Pricing method, rate calculator, run comparison, the web app and the final build. I opened 33 of the 42 merged pull requests |
-| **Built with** | Python, SciPy, FastAPI, React, TypeScript |
-| **Code** | Private, shared only with the teaching team and Cargill |
+| **Period** | Sep 2026 – Dec 2026 |
+| **Role** | Team Lead |
+| **Team** | 6 members |
+| **Tech stack** | Python, SciPy (HiGHS), FastAPI, React, TypeScript |
+| **Source code** | Private; this repository documents the project as a portfolio case study |
 
-## In short
+## Problem Context
 
-Picture a trader with 15 ships and 11 cargoes. Three cargoes must be carried because the contracts are signed. The other eight are optional. Every ship is somewhere different, burns fuel differently and costs a different amount to hire.
+Freight traders need to decide which vessels should carry which cargoes and at what rates, while fulfilling existing cargo commitments and accounting for vessel constraints. The most profitable vessel for an individual cargo is not necessarily the best choice for the entire fleet. Fuel prices, port delays and market rates can further change the optimal allocation.
 
-That gives 165 possible pairs and about 449 million ways to combine them. Journey Bunny finds the best one, proves it is the best, and shows its reasoning.
+The challenge was not just identifying the best fleet plan, but enabling traders to understand why it is recommended, compare alternatives and know when to reconsider it.
 
-**On Cargill's sample data:**
+## Approach
 
-- All three signed cargoes are covered.
-- The plan earns **$6.39 million** over ten voyages.
-- That is **$156,526 more** than giving each cargo its best ship one at a time.
-- It matches all 25 figures in Cargill's own worked example.
+Led a 6-member team to develop JourneyBunny, translating Cargill's open-ended brief into four key decision-making questions and structured the platform around four interconnected tools, supported by a dashboard that guides traders through the planning workflow.
 
-## What it does
+## What It Does
 
-| Question a trader asks | Tool |
-|:--|:--|
-| Which ship should take which cargo? | **Fleet Allocation** builds the best plan and proves it |
-| Why this ship and not the next one? | **Vessel Leaderboard** ranks every ship and splits the gap into dollars |
-| What price should I use? | **Rates & Offers** fills in missing prices and shows where each came from |
-| What if fuel goes up or a port is slow? | **Scenario Analysis** finds the point where the plan should change |
-| How do two plans compare? | **Compare Runs** puts them side by side |
-| Can I just ask? | **BunnyGPT** answers in plain English, using the same calculations |
+| Tool | Key question | How it supports traders |
+|:--|:--|:--|
+| **Fleet Allocation** | Which vessels should carry which cargoes? | Identifies the most profitable feasible fleet plan while fulfilling cargo commitments. Traders can override an allocation and see the resulting changes to the entire fleet. |
+| **Rates & Offers** | What freight and hire rates should I use? | Derives market-backed rates with supporting evidence, evaluates cargo opportunities against target margins and calculates the minimum freight or maximum hire traders could negotiate. |
+| **Vessel Leaderboard** | Which vessel is best for a particular cargo, and why? | Ranks feasible vessels, explains rejected alternatives and breaks down differences in freight revenue, fuel and hire costs to justify vessel choices. |
+| **Single Voyage** | Is a particular voyage worth pursuing? | Evaluates individual vessel–cargo combinations, including voyage feasibility, costs, expected returns and sensitivity to changing assumptions. |
 
-## See it on one cargo
+Scenario analysis connects the individual voyage and fleet-level decisions, pinpointing when fuel prices or port delays would warrant a change in plan. Saved runs allow traders to compare alternative plans under different assumptions.
 
-Vessel A and Vessel B can both carry the same iron ore from Brazil to China. A comes out ahead, but only just.
+### Supporting workflows
 
-<img src="images/why.png" alt="Vessel A costs $361,737 less to hire but $331,083 more in fuel and $21,217 less in freight, leaving a lead of $9,438, or 0.9 percent." width="100%">
+- Extended the team's interactive port map with a drag-and-drop route builder, allowing traders to select vessels and cargoes visually and explore voyage routes, costs and vessel rankings for each cargo.
+- Designed side-by-side comparisons of saved fleet plans, voyages and vessel rankings, highlighting differences in inputs and results.
+- Integrated the team's BunnyGPT assistant into the dashboard to make existing analytical results easier to explore through natural-language questions.
 
-A single "best ship" label would hide how close this is. The tool shows both ships and warns that a fuel rise of just 2.9% flips the answer. That is the chart at the top of this page.
-
-## How it works
+## How It Works
 
 ```mermaid
-flowchart LR
-    A[Ships, cargoes,<br/>ports, fuel prices] --> B[Work out<br/>every voyage]
-    B --> C{Can it be done?<br/>Size, weight,<br/>depth, dates}
-    C -- no --> D[Say why not]
-    C -- yes --> E[Find the best<br/>whole plan]
-    E --> F[Explain it]
-    E --> G[Stress-test it]
+flowchart TD
+    A[Vessel, cargo and market data] --> B[Voyage calculations and feasibility checks]
+    B --> C[Fleet optimisation]
+    B --> D[Voyage and vessel comparison]
+    C --> E[Recommended fleet plan]
+    E --> F[Alternative allocations and scenario analysis]
+    D --> F
 ```
 
-The planning step is an optimisation problem. Each possible voyage is a yes or no. Each ship sails at most once, each signed cargo is carried exactly once, and the solver finds the most profitable set. It also proves that no other set earns more.
+### Fleet optimisation and explainable recommendations
 
-## Decisions that shaped it
+Developed the Python voyage calculation engine to evaluate each vessel–cargo combination against cargo weight, port draft limits and loading windows. Feasible voyages are evaluated using revenue, fuel, charter hire and other modelled costs.
 
-**Prices first, our costs second.** Nineteen of the prices weren't in the data. Our first method worked them out from our own costs, which was circular: of course our plan looked fine against prices we had made ourselves. We changed it to start from market reference prices, use our costs only as a check, and label each price High, Medium or Low depending on how good the evidence is.
+Formulated fleet allocation as a mixed-integer linear programme (MILP), maximising total voyage contribution while ensuring that committed cargoes are fulfilled and each vessel is allocated at most once. The optimiser evaluates allocations collectively rather than selecting the best vessel for each cargo in isolation.
 
-**Built, then thrown away.** I tried pricing ship hire by the month each cargo loads. It sounded right, but a ship is hired when it is handed over, not when it loads. We took it out and wrote down why.
+Recognised that vessel rankings alone do not explain the commercial implications of a choice. Developed tools to compare competing vessels cost by cost, flag close calls and quantify how overriding one allocation affects fleet-wide profitability.
 
-**Total profit, not profit per day.** Traders often talk in daily earnings. Chasing that number gave a plan with just three voyages, because it dropped any voyage below the average even when it made money. Planning on total profit gave ten voyages and $3.6 million more, so we recommend that and show daily earnings next to it.
+### Market-backed rate estimation
 
-**A default that hid the answer.** In testing, one scenario search said "No switching point detected". The search was right, but by default it only looked at our own ships and left out the one that takes over. We changed the default to include every ship.
+The initial pricing approach estimated missing freight rates from voyage costs. This made the profitability assessment dependent on prices derived from our own cost assumptions.
 
-**Fewer steps.** In scripted walkthroughs, getting to a full fleet plan took six actions. After we changed what the app opens with, it took two.
+Reworked the approach to anchor freight and hire estimates to market benchmarks, using comparable routes or broader market references when direct evidence was unavailable. Each estimate is accompanied by its source and an evidence level. Compared market rates against break-even and target-margin rates to help traders distinguish commercially attractive cargoes from those with limited margins.
 
-## What makes it different
+### Scenario analysis
 
-Big shipping platforms already plan voyages, and we didn't set out to replace them. We focused on the questions around the answer. Why this ship? How close was it? What would change my mind? All 61 pairs that can't work come with a reason, such as arriving 2.1 days after the loading window closes.
+Rather than simply presenting a revised plan after changing fuel prices or delays, the platform identifies approximate switching points at which the preferred vessel or fleet allocation changes. Traders can compare the original and revised plans to understand the profitability impact of re-planning.
 
-## Who did what
+## My Contributions
 
-I led the scope and owned the pricing method, the rate calculator and run comparison. I also moved the app to React and brought everyone's work together for the final build. Vivian led the ranking and scenario work, Lincoln built BunnyGPT, Nicole took on the port map, and Chris and Ray ran the user testing.
+- Led product scoping, feature prioritisation, task allocation and integration across the team.
+- Developed the voyage calculation engine, fleet optimiser, rate estimation methodology and rate calculator.
+- Designed the dashboard, alternative allocation and comparison workflows, extended the scenario analysis and built the drag-and-drop route builder.
+- Migrated the prototype to React and FastAPI, integrated the team's work and prepared the final documentation and handover.
 
-We used AI coding tools throughout. That made checking more important, so the project has 856 automated tests, and we compared our results with every example Cargill gave us.
+## Results & Validation
 
-## Limits
+- Delivered a working decision support prototype that brings fleet planning and individual voyage evaluation into one integrated platform.
+- Identified a proven-optimal fleet allocation earning approximately 2.5% more contribution than selecting the best available vessel for each cargo in sequence, using the same assumptions on the synthetic coursework case.
+- Matched all 25 figures in the worked voyage validation example within tolerance. All 856 automated Python and frontend tests passed in the recorded validation.
+- Simplified the fleet planning workflow from 6 actions to 2 in an automated walkthrough.
 
-- It plans one voyage per ship, not a whole year.
-- Market prices are reasoned assumptions, not real quotes. Results move with them, from $4.1 million to $6.4 million.
-- Weather, emissions and charges for port delays aren't included.
+## Limitations & Next Steps
 
-## Skills this shows
+The prototype uses synthetic case data and estimated market rates, and plans one voyage per vessel. Its recommendations depend on the underlying assumptions. Live market data, rolling multi-voyage planning and testing with freight traders would be valuable next steps. The results above are prototype validation, not measured commercial gains or client adoption.
 
-| Skill | Where |
-|:--|:--|
-| Operations research | Finding the best fleet plan and proving it |
-| Commercial reasoning | Prices with evidence levels, not one guess |
-| Sensitivity analysis | The point where the best choice changes |
-| Leading a build | Scope, ownership and merging work from six people |
-
-<sub>All ships, cargoes and prices are sample data made for the course. They are not real Cargill positions or rates.</sub>
-
-[Back to my profile](https://github.com/joshualee123456)
+[Back to my portfolio](https://github.com/joshualee123456)
