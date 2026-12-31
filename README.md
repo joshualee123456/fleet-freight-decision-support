@@ -1,3 +1,5 @@
+<img src="images/cover.png" alt="Journey Bunny. A fleet allocation dashboard with a port map of vessels, cargoes and routes, supported by four tools: Fleet Allocation, Rates and Offers, Vessel Leaderboard and Single Voyage." width="100%">
+
 # Fleet & Freight Decision Support Tool
 
 **Supply Chain Industrial Project (Cargill Ocean Transportation)**
